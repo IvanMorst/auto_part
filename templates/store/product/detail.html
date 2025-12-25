@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} - АвтоДеталь{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Изображения товара -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                {% if product.images.all %}
+                    <!-- Главное изображение -->
+                    <div class="text-center mb-3">
+                        <img src="{{ product.main_image.url }}"
+                             alt="{{ product.name }}"
+                             class="img-fluid rounded"
+                             style="max-height: 400px; object-fit: contain;">
+                    </div>
+
+                    <!-- Галерея изображений -->
+                    {% if product.images.count > 1 %}
+                    <div class="row g-2">
+                        {% for image in product.images.all %}
+                        <div class="col-3">
+                            <img src="{{ image.image.url }}"
+                                 alt="{{ image.alt_text|default:product.name }}"
+                                 class="img-thumbnail {% if image.is_main %}border-primary{% endif %}"
+                                 style="height: 80px; width: 100%; object-fit: cover; cursor: pointer;"
+                                 onclick="document.querySelector('.img-fluid').src='{{ image.image.url }}'">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <!-- Заглушка если нет изображений -->
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-image" style="font-size: 4rem;"></i>
+                        <p class="mt-2">Изображение отсутствует</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Информация о товаре -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h1>{{ product.name }}</h1>
+                <p class="text-muted">Артикул: {{ product.article }}</p>
+                <p class="h3 text-primary">{{ product.price }} руб.</p>
+
+                {% if product.stock > 0 %}
+                    <span class="badge bg-success">В наличии: {{ product.stock }} шт.</span>
+                {% else %}
+                    <span class="badge bg-danger">Нет в наличии</span>
+                {% endif %}
+
+                <hr>
+
+                <h6>Описание:</h6>
+                <p>{{ product.description|linebreaks }}</p>
+
+                <!-- Совместимые автомобили -->
+                {% if product.compatible_cars.all %}
+                <h6 class="mt-4">Совместимые автомобили:</h6>
+                <div class="mb-3">
+                    {% for car in product.compatible_cars.all %}
+                    <span class="badge bg-secondary me-1">
+                        {{ car.brand.name }} {{ car.name }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Форма добавления в корзину -->
+                <form action="{% url 'cart:cart_add' product.id %}" method="post" class="d-inline">
+                     {% csrf_token %}
+                    <input type="hidden" name="quantity" value="1">
+                    <input type="hidden" name="override" value="False">
+                    <button type="submit" class="btn btn-primary btn-sm">В корзину</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Похожие товары -->
+{% if similar_products %}
+<div class="row mt-5">
+    <div class="col-12">
+        <h4>Похожие товары</h4>
+        <div class="row">
+            {% for similar in similar_products %}
+            <div class="col-lg-3 col-md-4 col-6 mb-3">
+                <div class="card h-100">
+                    <div style="height: 150px; overflow: hidden; background: #f8f9fa;">
+                        {% if similar.main_image %}
+                            <img src="{{ similar.main_image.url }}"
+                                 alt="{{ similar.name }}"
+                                 class="card-img-top"
+                                 style="height: 100%; width: 100%; object-fit: cover;">
+                        {% else %}
+                            <div class="d-flex align-items-center justify-content-center h-100 text-muted">
+                                <i class="bi bi-image"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title">{{ similar.name|truncatewords:4 }}</h6>
+                        <p class="card-text text-primary">{{ similar.price }} руб.</p>
+                    </div>
+                    <div class="card-footer">
+                        <a href="{% url 'store:product_detail' similar.id similar.slug %}"
+                           class="btn btn-outline-primary btn-sm w-100">Подробнее</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

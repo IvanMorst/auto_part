@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Результаты поиска - АвтоДеталь{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-3">
+        <!-- Боковая панель с фильтрами -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Фильтры поиска</h5>
+            </div>
+            <div class="card-body">
+                <form method="get">
+                    <input type="hidden" name="q" value="{{ query }}">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Сортировка</label>
+                        <select name="sort" class="form-select" onchange="this.form.submit()">
+                            <option value="name" {% if current_sort == 'name' %}selected{% endif %}>По названию</option>
+                            <option value="price_asc" {% if current_sort == 'price_asc' %}selected{% endif %}>Цена по возрастанию</option>
+                            <option value="price_desc" {% if current_sort == 'price_desc' %}selected{% endif %}>Цена по убыванию</option>
+                            <option value="newest" {% if current_sort == 'newest' %}selected{% endif %}>Сначала новые</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Цена от</label>
+                        <input type="number" name="price_min" class="form-control" 
+                               value="{{ request.GET.price_min }}" placeholder="0" min="0">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Цена до</label>
+                        <input type="number" name="price_max" class="form-control"
+                               value="{{ request.GET.price_max }}" placeholder="100000" min="0">
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="in_stock" 
+                               value="true" id="in_stock" {% if request.GET.in_stock %}checked{% endif %}>
+                        <label class="form-check-label" for="in_stock">
+                            Только в наличии
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">Применить фильтры</button>
+                    <a href="?q={{ query }}" class="btn btn-outline-secondary w-100 mt-2">Сбросить</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-9">
+        <!-- Результаты поиска -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1>Результаты поиска</h1>
+                {% if query %}
+                    <p class="text-muted">По запросу "{{ query }}" найдено {{ results_count }} товаров</p>
+                {% endif %}
+            </div>
+            <form class="d-flex" method="get" action="{% url 'store:search' %}">
+                <input class="form-control me-2" type="search" name="q" 
+                       value="{{ query }}" placeholder="Поиск товаров..." required>
+                <button class="btn btn-outline-primary" type="submit">Найти</button>
+            </form>
+        </div>
+
+        {% if products %}
+            <div class="row">
+                {% for product in products %}
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card product-card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ product.name }}</h5>
+                            <p class="card-text text-muted small">{{ product.article }}</p>
+                            <p class="card-text">{{ product.description|truncatewords:15 }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="h5 text-primary">{{ product.price }} руб.</span>
+                                {% if product.stock > 0 %}
+                                    <span class="badge bg-success">В наличии</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Нет в наличии</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <a href="{% url 'store:product_detail' product.id product.slug %}" 
+                               class="btn btn-outline-primary btn-sm">Подробнее</a>
+                            {% if product.stock > 0 %}
+                            <form action="{% url 'cart:cart_add' product.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-primary btn-sm">В корзину</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Пагинация -->
+            {% if products.has_other_pages %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if products.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?q={{ query }}&page={{ products.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'q' and key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Назад</a>
+                        </li>
+                    {% endif %}
+
+                    {% for num in products.paginator.page_range %}
+                        {% if products.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?q={{ query }}&page={{ num }}{% for key, value in request.GET.items %}{% if key != 'q' and key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if products.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?q={{ query }}&page={{ products.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'q' and key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Вперед</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+        {% else %}
+            <div class="alert alert-info text-center">
+                <h4>Товары не найдены</h4>
+                <p>Попробуйте изменить параметры поиска или фильтрации.</p>
+                <a href="{% url 'store:product_list' %}" class="btn btn-primary">Вернуться в каталог</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

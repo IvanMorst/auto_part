@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Профиль - АвтоДеталь{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">Личный кабинет</h4>
+            </div>
+            <div class="card-body">
+                <h5>Добро пожаловать, {{ user.username }}!</h5>
+                <p class="text-muted">Здесь вы можете управлять своими заказами и данными.</p>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="card-title">Всего заказов</h6>
+                                <p class="h3 text-primary mb-0">{{ user.orders.count }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h6>Ваши данные:</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>Имя пользователя:</strong> {{ user.username }}</li>
+                        <li><strong>Email:</strong> {{ user.email|default:"Не указан" }}</li>
+                        <li><strong>Дата регистрации:</strong> {{ user.date_joined|date:"d.m.Y" }}</li>
+                        {% if user.last_login %}
+                        <li><strong>Последний вход:</strong> {{ user.last_login|date:"d.m.Y H:i" }}</li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <div class="mt-4">
+                    <a href="{% url 'store:product_list' %}" class="btn btn-primary">Продолжить покупки</a>
+                    <a href="{% url 'orders:order_list' %}" class="btn btn-outline-primary">Мои заказы</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

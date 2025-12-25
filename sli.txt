@@ -1,0 +1,25 @@
+py -m venv .venv
+
+.\.venv\scripts\activate
+
+
+python manage.py makemigrations users
+python manage.py makemigrations store
+python manage.py makemigrations orders
+
+
+python manage.py migrate
+
+
+python manage.py runserver
+
+
+Админ: admin / admin123
+Пользователь: testuser / test123
+
+Админ-панель: http://127.0.0.1:8000/admin/
+
+3. Если забыли пароль, сбросьте его:
+bash
+python manage.py changepassword admin
+Введите новый пароль, например: admin123
