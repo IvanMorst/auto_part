@@ -8,7 +8,8 @@ urlpatterns = [
     path('', include('store.urls', namespace='store')),
     path('cart/', include('cart.urls', namespace='cart')),
     path('orders/', include('orders.urls', namespace='orders')),
-    path('users/', include('users.urls', namespace='users')),  # РАСКОММЕНТИРУЙТЕ эту строку
+    path('users/', include('users.urls', namespace='users')),
+    path('management/', include('management.urls', namespace='management')),  # ДОБАВЛЯЕМ ЭТУ СТРОЧКУ
 ]
 
 if settings.DEBUG:

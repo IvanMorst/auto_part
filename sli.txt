@@ -23,3 +23,9 @@ python manage.py runserver
 bash
 python manage.py changepassword admin
 Введите новый пароль, например: admin123
+
+Username: manager1
+
+Email: manager@example.com
+
+Password: manager123

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Панель управления - АвтоДеталь{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Панель управления</h1>
+        <div class="text-muted">
+            <i class="bi bi-person-gear"></i> Менеджер: {{ user.username }}
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Заказы сегодня</h6>
+                    <h2>{{ orders_today_count }}</h2>
+                    <p>{{ orders_today_total|floatformat:2 }} руб.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Заказы за неделю</h6>
+                    <h2>{{ orders_week_count }}</h2>
+                    <p>{{ orders_week_total|floatformat:2 }} руб.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Заказы за месяц</h6>
+                    <h2>{{ orders_month_count }}</h2>
+                    <p>{{ orders_month_total|floatformat:2 }} руб.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <h6 class="card-title">Товаров на складе</h6>
+                    <h2>{{ total_products }}</h2>
+                    <p>{{ out_of_stock_count }} нет в наличии</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Быстрые действия -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Быстрые действия</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'management:order_list' %}" class="btn btn-outline-primary w-100">
+                                <i class="bi bi-list-check"></i> Все заказы
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'management:product_list' %}" class="btn btn-outline-success w-100">
+                                <i class="bi bi-box"></i> Все товары
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'management:sales_statistics' %}" class="btn btn-outline-info w-100">
+                                <i class="bi bi-graph-up"></i> Статистика
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'admin:index' %}" class="btn btn-outline-warning w-100">
+                                <i class="bi bi-gear"></i> Админ-панель
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статусы заказов -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Статусы заказов</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Статус</th>
+                                <th>Количество</th>
+                                <th>Сумма</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in status_stats %}
+                            <tr>
+                                <td>
+                                    <span class="badge {% if stat.status == 'delivered' %}bg-success
+                                                      {% elif stat.status == 'cancelled' %}bg-danger
+                                                      {% elif stat.status == 'processing' %}bg-warning
+                                                      {% else %}bg-secondary{% endif %}">
+                                        {{ stat.status }}
+                                    </span>
+                                </td>
+                                <td>{{ stat.count }}</td>
+                                <td>{{ stat.total|default:0|floatformat:2 }} руб.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Популярные товары -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Популярные товары</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Товар</th>
+                                    <th>Продано</th>
+                                    <th>Выручка</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in popular_products %}
+                                <tr>
+                                    <td>{{ product.product__name|truncatechars:30 }}</td>
+                                    <td>{{ product.total_sold }}</td>
+                                    <td>{{ product.total_revenue|floatformat:2 }} руб.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Товары с низким остатком -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Товары с низким остатком</h5>
+                    <span class="badge bg-danger">{{ low_stock|length }}</span>
+                </div>
+                <div class="card-body">
+                    {% if low_stock %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Товар</th>
+                                    <th>Артикул</th>
+                                    <th>Остаток</th>
+                                    <th>Цена</th>
+                                    <th>Категория</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in low_stock %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'management:product_detail' product.id %}">
+                                            {{ product.name }}
+                                        </a>
+                                    </td>
+                                    <td>{{ product.article }}</td>
+                                    <td>
+                                        <span class="badge bg-warning">{{ product.stock }} шт.</span>
+                                    </td>
+                                    <td>{{ product.price }} руб.</td>
+                                    <td>{{ product.category.name }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted">Нет товаров с низким остатком</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

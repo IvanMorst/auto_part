@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     'cart',
     'orders',
     'users',
+    'management',  # Новое приложение для управления
 ]
 
 MIDDLEWARE = [
