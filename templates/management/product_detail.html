@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} - Панель управления{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1>{{ product.name }}</h1>
+            <p class="text-muted mb-0">Артикул: {{ product.article }}</p>
+        </div>
+        <div>
+            <a href="{% url 'management:product_list' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> К списку
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Основная информация -->
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Основная информация</h5>
+                    <div>
+                        {% if product.available %}
+                        <span class="badge bg-success">Активен</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Скрыт</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td width="40%"><strong>Категория:</strong></td>
+                                    <td>{{ product.category.name }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Цена:</strong></td>
+                                    <td class="h5 text-primary">{{ product.price }} руб.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Остаток на складе:</strong></td>
+                                    <td>
+                                        {% if product.stock > 10 %}
+                                        <span class="badge bg-success">{{ product.stock }} шт.</span>
+                                        {% elif product.stock > 0 %}
+                                        <span class="badge bg-warning">{{ product.stock }} шт.</span>
+                                        {% else %}
+                                        <span class="badge bg-danger">0 шт.</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Дата создания:</strong></td>
+                                    <td>{{ product.created|date:"d.m.Y H:i" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Последнее обновление:</strong></td>
+                                    <td>{{ product.updated|date:"d.m.Y H:i" }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Описание:</strong>
+                            <div class="mt-2 p-3 bg-light rounded">
+                                {{ product.description|linebreaks|default:"Описание отсутствует" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Изображения товара -->
+            {% if product.images.all %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Изображения товара ({{ product.images.count }})</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for image in product.images.all %}
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <img src="{{ image.image.url }}"
+                                     alt="{{ image.alt_text|default:product.name }}"
+                                     class="card-img-top"
+                                     style="height: 150px; object-fit: cover;">
+                                <div class="card-body text-center">
+                                    <small class="text-muted">
+                                        {% if image.is_main %}
+                                        <span class="badge bg-primary">Главное</span>
+                                        {% endif %}
+                                        Порядок: {{ image.order }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Совместимые автомобили -->
+            {% if product.compatible_cars.all %}
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Совместимые автомобили ({{ product.compatible_cars.count }})</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for car in product.compatible_cars.all %}
+                        <div class="col-md-4 mb-2">
+                            <div class="border rounded p-2">
+                                <strong>{{ car.brand.name }} {{ car.name }}</strong>
+                                <br>
+                                <small class="text-muted">
+                                    Годы: {{ car.production_years }}
+                                    {% if car.generation %}| Поколение: {{ car.generation }}{% endif %}
+                                    {% if car.engine_type %}| Двигатель: {{ car.engine_type }}{% endif %}
+                                </small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Боковая панель -->
+        <div class="col-md-4">
+            <!-- Статистика продаж -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Статистика продаж</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <h2 class="text-primary">{{ total_sold }}</h2>
+                        <p class="text-muted">Всего продано</p>
+                    </div>
+                    <div class="mb-3">
+                        <h3 class="text-success">{{ total_revenue|floatformat:2 }} руб.</h3>
+                        <p class="text-muted">Общая выручка</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Быстрые действия -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Быстрые действия</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'admin:store_product_change' product.id %}"
+                           class="btn btn-warning">
+                            <i class="bi bi-pencil"></i> Редактировать в админке
+                        </a>
+                        <a href="{% url 'store:product_detail' product.id product.slug %}"
+                           class="btn btn-info" target="_blank">
+                            <i class="bi bi-eye"></i> Посмотреть на сайте
+                        </a>
+                        <a href="{% url 'admin:store_product_add' %}"
+                           class="btn btn-success">
+                            <i class="bi bi-plus-circle"></i> Добавить похожий товар
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Последние продажи -->
+            {% if order_items %}
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Последние продажи</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        {% for item in order_items %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>Заказ #{{ item.order.id }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ item.order.created|date:"d.m.Y" }}</small>
+                                </div>
+                                <div class="text-end">
+                                    {{ item.quantity }} × {{ item.price }} руб.
+                                    <br>
+                                    <small class="text-success">{{ item.get_cost }} руб.</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

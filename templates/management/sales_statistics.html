@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}Статистика продаж - Панель управления{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Статистика продаж</h1>
+        <a href="{% url 'management:dashboard' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Назад
+        </a>
+    </div>
+
+    <!-- Фильтры периода -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h5 class="mb-0">Период:
+                        <strong>
+                            {% if period == 'day' %}Сегодня
+                            {% elif period == 'week' %}За неделю
+                            {% elif period == 'month' %}За месяц
+                            {% elif period == 'year' %}За год
+                            {% endif %}
+                        </strong>
+                        ({{ start_date|date:"d.m.Y" }} - {{ end_date|date:"d.m.Y" }})
+                    </h5>
+                </div>
+                <div class="col-md-4">
+                    <form method="get" class="d-flex">
+                        <select name="period" class="form-select me-2" onchange="this.form.submit()">
+                            <option value="day" {% if period == 'day' %}selected{% endif %}>Сегодня</option>
+                            <option value="week" {% if period == 'week' %}selected{% endif %}>Неделя</option>
+                            <option value="month" {% if period == 'month' %}selected{% endif %}>Месяц</option>
+                            <option value="year" {% if period == 'year' %}selected{% endif %}>Год</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary">Применить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Основная статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h6>Всего заказов</h6>
+                    <h3>{{ total_orders|default:0 }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h6>Общая выручка</h6>
+                    <h3>{{ total_revenue|default:0|floatformat:2 }} руб.</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h6>Товаров продано</h6>
+                    <h3>{{ total_items_sold|default:0 }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body text-center">
+                    <h6>Средний чек</h6>
+                    <h3>{{ avg_order_value|default:0|floatformat:2 }} руб.</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- Динамика продаж -->
+{% if sales_by_date %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Динамика продаж
+                    {% if group_by == 'hour' %}(по часам)
+                    {% elif group_by == 'day' %}(по дням)
+                    {% elif group_by == 'month' %}(по месяцам)
+                    {% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>
+                                    {% if group_by == 'hour' %}Время
+                                    {% elif group_by == 'day' %}Дата
+                                    {% elif group_by == 'month' %}Месяц
+                                    {% else %}Период{% endif %}
+                                </th>
+                                <th>Заказы</th>
+                                <th>Товаров продано</th>
+                                <th>Выручка</th>
+                                <th>Средний чек</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in sales_by_date %}
+                            <tr>
+                                <td><strong>
+                                    {% if group_by == 'hour' %}
+                                        {{ stat.date }}
+                                    {% elif group_by == 'day' %}
+                                        {{ stat.date|date:"d.m.Y" }}
+                                    {% elif group_by == 'month' %}
+                                        {{ stat.date }}
+                                    {% else %}
+                                        {{ stat.date }}
+                                    {% endif %}
+                                </strong></td>
+                                <td>{{ stat.total_orders|default:0 }}</td>
+                                <td>{{ stat.total_items|default:0 }}</td>
+                                <td>{{ stat.total_revenue|default:0|floatformat:2 }} руб.</td>
+                                <td>
+                                    {% if stat.total_orders and stat.total_orders > 0 %}
+                                        {{ stat.total_revenue|default:0|divisibleby:stat.total_orders|floatformat:2 }} руб.
+                                    {% else %}
+                                        0 руб.
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info mb-4">
+    <i class="bi bi-info-circle"></i> Нет данных о продажах за выбранный период
+</div>
+{% endif %}
+    <!-- Топ категорий -->
+    {% if top_categories %}
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Топ категорий по выручке</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Категория</th>
+                                    <th>Выручка</th>
+                                    <th>Продано</th>
+                                    <th>Средняя цена</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for category in top_categories %}
+                                <tr>
+                                    <td>{{ category.product__category__name|default:"Без категории" }}</td>
+                                    <td>{{ category.total_revenue|default:0|floatformat:2 }} руб.</td>
+                                    <td>{{ category.total_sold|default:0 }} шт.</td>
+                                    <td>
+                                        {% if category.total_sold and category.total_sold > 0 %}
+                                            {{ category.total_revenue|default:0|divisibleby:category.total_sold|floatformat:2 }} руб.
+                                        {% else %}
+                                            0 руб.
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Топ товаров -->
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Топ товаров</h5>
+                </div>
+                <div class="card-body">
+                    {% if top_products %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Товар</th>
+                                    <th>Продано</th>
+                                    <th>Выручка</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in top_products|slice:":5" %}
+                                <tr>
+                                    <td>
+                                        <small>{{ product.product__name|default:"Неизвестный"|truncatechars:25 }}</small>
+                                    </td>
+                                    <td>{{ product.total_sold|default:0 }} шт.</td>
+                                    <td>{{ product.total_revenue|default:0|floatformat:2 }} руб.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-box" style="font-size: 2rem;"></i>
+                        <p class="mt-2">Нет данных</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Статистика по статусам -->
+    {% if orders_by_status %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Распределение заказов по статусам</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Статус</th>
+                                    <th>Количество</th>
+                                    <th>Процент</th>
+                                    <th>Выручка</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for status in orders_by_status %}
+                                <tr>
+                                    <td>{{ status.status_name }}</td>
+                                    <td>{{ status.count|default:0 }}</td>
+                                    <td>
+                                        {% if total_orders > 0 %}
+                                            {% widthratio status.count total_orders 100 %}%
+                                        {% else %}
+                                            0%
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ status.total_revenue|default:0|floatformat:2 }} руб.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Экспорт данных -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Экспорт данных</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <a href="{% url 'admin:orders_order_changelist' %}?paid__exact=1&created__gte={{ start_date|date:'Y-m-d' }}"
+                       class="btn btn-outline-primary w-100" target="_blank">
+                        <i class="bi bi-file-earmark-text"></i> Заказы в админке
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="{% url 'admin:store_product_changelist' %}"
+                       class="btn btn-outline-success w-100" target="_blank">
+                        <i class="bi bi-box"></i> Товары в админке
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <button class="btn btn-outline-info w-100" onclick="window.print()">
+                        <i class="bi bi-printer"></i> Распечатать отчет
+                    </button>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <button class="btn btn-outline-warning w-100" id="exportBtn">
+                        <i class="bi bi-download"></i> Экспорт в CSV
+                    </button>
+                    <script>
+                        document.getElementById('exportBtn').addEventListener('click', function() {
+                            alert('Экспорт в CSV будет реализован в следующей версии.');
+                        });
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: 1px solid #dee2e6;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+.table th {
+    background-color: #f8f9fa;
+    border-top: none;
+}
+.alert {
+    border-radius: 0.5rem;
+}
+</style>
+{% endblock %}
