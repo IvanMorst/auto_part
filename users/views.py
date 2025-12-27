@@ -9,14 +9,15 @@ def custom_logout(request):
     logout(request)
     return redirect('store:product_list')
 
+
 def register(request):
     if request.method == 'POST':
         form = UserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
 
-            # Создаем профиль пользователя
-            UserProfile.objects.create(user=user)
+            # Используем get_or_create чтобы избежать дублирования
+            UserProfile.objects.get_or_create(user=user)
 
             # Автоматически входим после регистрации
             username = form.cleaned_data.get('username')
@@ -30,7 +31,6 @@ def register(request):
         form = UserCreationForm()
 
     return render(request, 'users/register.html', {'form': form})
-
 
 def user_login(request):
     if request.method == 'POST':
